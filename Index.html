@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MeuChat</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #e9eef3;
+}
+header {
+  background: #075e54;
+  color: white;
+  padding: 18px;
+  text-align: center;
+}
+header h1 { margin: 0; }
+.container {
+  max-width: 650px;
+  margin: auto;
+  padding: 15px;
+}
+input, button {
+  padding: 13px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+input {
+  border: 1px solid #ccc;
+  width: 100%;
+  margin-bottom: 10px;
+}
+#mensagens {
+  background: white;
+  height: 55vh;
+  min-height: 300px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.mensagem {
+  background: #dcf8c6;
+  padding: 10px;
+  border-radius: 10px;
+  margin: 8px 0;
+  max-width: 85%;
+  overflow-wrap: anywhere;
+}
+.autor {
+  font-weight: bold;
+  color: #075e54;
+  margin-bottom: 5px;
+}
+#formulario {
+  display: flex;
+  gap: 8px;
+}
+#texto {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+button {
+  border: none;
+  background: #075e54;
+  color: white;
+}
+#status {
+  font-size: 13px;
+  color: #555;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>MeuChat</h1>
+<p>Mensagens em tempo real</p>
+</header>
+
+<div class="container">
+<label>Seu nome:</label>
+<input id="nome" placeholder="Digite seu nome" value="Lucas">
+
+<div id="status">Conectando...</div>
+<div id="mensagens"></div>
+
+<form id="formulario">
+<input id="texto" placeholder="Digite sua mensagem..." autocomplete="off" required>
+<button type="submit">Enviar</button>
+</form>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAhR6teMV5EZ5Jwcia_PBpDivwvQdt_Zsw",
+  authDomain: "meuchat-77d02.firebaseapp.com",
+  projectId: "meuchat-77d02",
+  storageBucket: "meuchat-77d02.firebasestorage.app",
+  messagingSenderId: "592111140359",
+  appId: "1:592111140359:web:cf39aa909698418ddeb4a2"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const colecao = db.collection("mensagens");
+
+const nome = document.getElementById("nome");
+const texto = document.getElementById("texto");
+const mensagens = document.getElementById("mensagens");
+const status = document.getElementById("status");
+const formulario = document.getElementById("formulario");
+
+nome.value = localStorage.getItem("meuchat_nome") || "Lucas";
+
+nome.addEventListener("change", () => {
+  localStorage.setItem("meuchat_nome", nome.value.trim());
+});
+
+colecao.orderBy("data", "asc").onSnapshot(snapshot => {
+  mensagens.innerHTML = "";
+
+  snapshot.forEach(doc => {
+    const dados = doc.data();
+
+    const caixa = document.createElement("div");
+    caixa.className = "mensagem";
+
+    const autor = document.createElement("div");
+    autor.className = "autor";
+    autor.textContent = dados.nome || "Usuário";
+
+    const conteudo = document.createElement("div");
+    conteudo.textContent = dados.texto || "";
+
+    caixa.appendChild(autor);
+    caixa.appendChild(conteudo);
+    mensagens.appendChild(caixa);
+  });
+
+  mensagens.scrollTop = mensagens.scrollHeight;
+  status.textContent = "Conectado";
+
+}, erro => {
+  status.textContent = "Erro: " + erro.message;
+  console.error(erro);
+});
+
+formulario.addEventListener("submit", async evento => {
+  evento.preventDefault();
+
+  const nomeUsuario = nome.value.trim();
+  const mensagem = texto.value.trim();
+
+  if (!nomeUsuario || !mensagem) {
+    alert("Preencha seu nome e sua mensagem.");
+    return;
+  }
+
+  localStorage.setItem("meuchat_nome", nomeUsuario);
+
+  try {
+    await colecao.add({
+      nome: nomeUsuario,
+      texto: mensagem,
+      data: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    texto.value = "";
+    texto.focus();
+
+  } catch (erro) {
+    alert("Não foi possível enviar: " + erro.message);
+    console.error(erro);
+  }
+});
+</script>
+</body>
+</html>
